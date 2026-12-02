@@ -1,0 +1,426 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandecl}[2]{\texttt{#1} (line~#2)}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\End}{\mathrm{End}}
+\newcommand{\Hom}{\mathrm{Hom}}
+\newcommand{\im}{\mathrm{im}}
+\newcommand{\coker}{\mathrm{coker}}
+\newcommand{\soc}{\mathrm{soc}}
+\newcommand{\id}{\mathrm{id}}
+
+\title[$\Omega$-Periodic Modules over Self-Injective Algebras]{$\Omega$-Periodic Modules over Connected\\Representation-Infinite Self-Injective Algebras}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 16G70, 16D50; Secondary 16G60, 16E05, 18G10}
+\keywords{Self-injective algebra, quasi-Frobenius algebra, Heller syzygy, $\Omega$-periodic module, almost split sequence, Harada--Sai lemma, representation type, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+Resolving a question of Marczinzik (MathOverflow~333381, 2019), we prove unconditionally that over any field $K$ (of arbitrary characteristic, not assumed algebraically closed), every connected representation-infinite finite-dimensional self-injective $K$-algebra $A$ (not assumed symmetric, weakly symmetric, or of finite Nakayama order) admitting a finitely generated indecomposable $\Omega$-periodic left $A$-module admits finitely generated indecomposable $\Omega$-periodic left $A$-modules of arbitrarily large $K$-dimension, and in particular infinitely many pairwise non-isomorphic ones. More generally, we establish a sharp representation-type dichotomy: for any connected finite-dimensional self-injective $K$-algebra $A$ admitting a finitely generated indecomposable $\Omega$-periodic module, either $A$ admits finitely generated indecomposable $\Omega$-periodic modules of unbounded $K$-dimension, or $A$ is representation-finite and every non-projective finitely generated indecomposable left $A$-module is $\Omega$-periodic. All results---including a self-contained module-theoretic development of Krull--Schmidt, minimal projective covers, almost split sequences, Horseshoe syzygy invariance, non-weakly-symmetric projective-injective bridges, and the Harada--Sai and Auslander finiteness theorems---have been formalized and mechanically verified in Lean~4 using Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $K$ be a field and let $A$ be a finite-dimensional $K$-algebra; we impose no restriction on the characteristic of $K$ and do not assume $K$ is algebraically closed. Recall that $A$ is \emph{connected} (or indecomposable as a ring) if $A \neq 0$ and its only central idempotents are $0$ and $1$, and \emph{self-injective} (quasi-Frobenius) if ${}_A A$ is injective as a left $A$-module (which for finite-dimensional $K$-algebras is equivalent to right self-injectivity). We do not assume $A$ is symmetric, weakly symmetric, or of finite Nakayama order.
+
+For a finitely generated left $A$-module $M$, let $\pi_M : P(M) \twoheadrightarrow M$ denote a minimal projective cover, whose kernel satisfies $\Omega(M) \coloneqq \ker \pi_M \subseteq J(A) P(M)$, where $J(A)$ is the Jacobson radical of $A$ and $\Omega$ is the Heller syzygy operator~\cite{Heller1961}. A finitely generated non-projective left $A$-module $M$ is \emph{$\Omega$-periodic} if $\Omega^d(M) \cong M$ for some integer $d \ge 1$; for indecomposable $M$, this is equivalent to the existence of an exact sequence
+\begin{equation}\label{eq:periodic-res}
+  0 \longrightarrow K_d \xrightarrow{\;\iota_{d-1}\;} P_{d-1} \xrightarrow{\;\pi_{d-1}\;} \cdots \xrightarrow{\;\iota_0\;} P_0 \xrightarrow{\;\pi_0\;} K_0 \longrightarrow 0
+\end{equation}
+of finitely generated left $A$-modules with $d \ge 1$, each $P_i$ projective, and $K_0 \cong K_d \cong M$ (Proposition~\ref{prop:omega}(5)). The algebra $A$ is \emph{representation-infinite} if there exists a sequence $(M_i)_{i \in \N}$ of pairwise non-isomorphic finitely generated indecomposable left $A$-modules.
+
+On June~6, 2019, Marczinzik~\cite{Marczinzik2019} asked on MathOverflow (Question~333381) whether every connected representation-infinite finite-dimensional self-injective $K$-algebra $A$ admitting a finitely generated indecomposable $\Omega$-periodic left $A$-module must admit infinitely many pairwise non-isomorphic finitely generated indecomposable $\Omega$-periodic left $A$-modules. We give an unconditional affirmative answer in full generality, establishing unbounded $K$-dimension as well as the complete representation-type dichotomy.
+
+\begin{theorem}[Unbounded dimension and resolution of MathOverflow~333381]\label{thm:main}
+Let $K$ be any field and let $A$ be any connected representation-infinite finite-dimensional left self-injective $K$-algebra. If there exists a finitely generated indecomposable $\Omega$-periodic left $A$-module $M$, then for every $B \in \N$ there exists a finitely generated indecomposable $\Omega$-periodic left $A$-module $N$ with $\dim_K N > B$. Consequently, there exists a sequence $(M_i)_{i \in \N}$ of finitely generated indecomposable $\Omega$-periodic left $A$-modules with strictly increasing $K$-dimensions, and hence pairwise non-isomorphic.
+\end{theorem}
+
+The two assertions of Theorem~\ref{thm:main} are formalized across every universe level \texttt{Type~u} as the theorems \leandecl{mathoverflow\_333381\_unbounded\_finrank}{6739} and \leandecl{mathoverflow\_333381}{6769}. Dropping the representation-infiniteness hypothesis yields the following dichotomy, formalized in \leandecl{selfinjective\_omegaPeriodic\_dichotomy}{6824}.
+
+\begin{theorem}[Representation-type dichotomy]\label{thm:dichotomy}
+Let $K$ be any field and let $A$ be any connected finite-dimensional left self-injective $K$-algebra admitting a finitely generated indecomposable $\Omega$-periodic left $A$-module. Then either:
+\begin{enumerate}
+  \item[\textup{(1)}] for every $B \in \N$ there exists a finitely generated indecomposable $\Omega$-periodic left $A$-module $N$ with $\dim_K N > B$ \textup{(}so $A$ admits infinitely many pairwise non-isomorphic finitely generated indecomposable $\Omega$-periodic left $A$-modules\textup{)}; or
+  \item[\textup{(2)}] $A$ is representation-finite---admitting a finite list of finitely generated indecomposable left $A$-modules that meets every isomorphism class---and every non-projective finitely generated indecomposable left $A$-module is $\Omega$-periodic.
+\end{enumerate}
+\end{theorem}
+
+\subsection*{Relation to prior work and structural obstacles}
+For finite-group algebras $k G$ (which are symmetric) and more generally for \emph{weakly symmetric} connected Artin algebras (in which every indecomposable projective-injective module $P$ satisfies $P / J(A) P \cong \soc(P)$), the propagation of $\Omega$-periodicity across Auslander--Reiten meshes and its synthesis with Auslander's bounded-length theorem~\cite{Auslander1974} were established by Auslander, Platzeck, and Reiten~\cite[\S2]{AuslanderPlatzeckReiten1977} and Benson~\cite[Lemma~2.31.6 and Theorem~2.31.10]{Benson1984} (see also~\cite[\S4.12]{Benson1991} and Rickard's comment on~\cite{Marczinzik2019}). Passing to an \emph{arbitrary} connected finite-dimensional self-injective $K$-algebra encounters three structural phenomena that separate it from the symmetric, weakly symmetric, and $\tau$-periodic theories:
+
+\begin{enumerate}
+  \item \emph{Separation of $\Omega$-periodicity from $\tau$-periodicity.} Over a self-injective algebra, the Auslander--Reiten translation satisfies $\tau \cong \nu \circ \Omega^2$, where $\nu = D \circ \Hom_A(-, A)$ is the Nakayama functor and $D = \Hom_K(-, K)$. When $\nu$ has finite order up to inner automorphisms, $\Omega$-periodicity and $\tau$-periodicity coincide. In general, however, Liu and Schulz~\cite{LiuSchulz1994} exhibited a finite-dimensional local self-injective $K$-algebra carrying an indecomposable module $M$ with $\Omega(M) \cong M$ whose Nakayama translates $\nu^r(M)$ ($r \ge 1$) are all non-isomorphic to $M$, so its $\tau$-orbit is infinite of constant length and $M$ is not $\tau$-periodic; see also Schulz~\cite{Schulz1986}, Erdmann et al.~\cite{ErdmannEtAl2004}, Dugas~\cite{Dugas2010,Dugas2012}, Kerner and Zacharia~\cite{KernerZacharia2011}, Skowro\'nski and Yamagata~\cite{SkowronskiYamagata2011,SkowronskiYamagata2017}, Chan, Liu, and Zhang~\cite{ChanLiuZhang2020}, and Chen, Li, Zhang, and Zhao~\cite{ChenLiZhangZhao2024}. Accordingly, the structure theory of $\tau$-periodic components due to Happel, Preiser, and Ringel~\cite{HappelPreiserRingel1980} and Platzeck and Todorov~\cite{PlatzeckTodorov1981} does not apply directly, and one must act on almost split sequences by $\Omega$ itself; notice also that even for a Liu--Schulz algebra (where $\tau^r(M)$ already gives infinitely many $\Omega$-periodic modules of fixed dimension), Theorem~\ref{thm:main} produces $\Omega$-periodic indecomposables of \emph{unbounded} $K$-dimension.
+  \item \emph{Non-weakly-symmetric projective-injective bridges.} Whenever an almost split sequence $0 \to L \to E \to N \to 0$ admits an indecomposable projective-injective middle summand $P$, one has $L \cong J(A) P$ and the standard almost split sequence attached to $P$ is
+  \begin{equation}\label{eq:std-intro}
+    0 \longrightarrow J(A) P \longrightarrow \bigl(J(A) P / \soc(P)\bigr) \oplus P \longrightarrow P / \soc(P) \longrightarrow 0.
+  \end{equation}
+  In the radical-square-zero case (when $P$ has length~$2$ and $J(A) P = \soc(P)$), the non-projective middle term $J(A) P / \soc(P)$ vanishes, so removing $P$ disconnects the stable Auslander--Reiten quiver across the bridge $J(A) P \to P \to P / \soc(P)$, while $P / \soc(P) = P / J(A) P$ need not be isomorphic to $J(A) P$ when $A$ is not weakly symmetric. The key observation is that~\eqref{eq:std-intro} is itself almost split with non-projective endpoints: applying the Horseshoe syzygy operator $\Omega^d$ to~\eqref{eq:std-intro} and invoking uniqueness of almost split sequences starting at $J(A) P$ transports any $\Omega$-period $d$ of $J(A) P$ directly to $P / \soc(P)$ without any weak-symmetry assumption (Lemma~\ref{lem:closure}(2) and Corollary~\ref{cor:factor}).
+  \item \emph{Arbitrary ground field.} Over a non-algebraically closed or imperfect field $K$ of arbitrary characteristic, residue division rings of $\End_A(M)$ are arbitrary finite-dimensional division $K$-algebras; our proof uses only finite $K$-dimension, characteristic-free Newton idempotent lifting $f \mapsto 3 f^2 - 2 f^3$, exact $K$-linear duality, and the direct Nakayama pairing.
+\end{enumerate}
+
+The paper is organized into five short, self-contained steps mirroring the formalization: Fitting's lemma, Krull--Schmidt, and minimal projective covers (Section~\ref{sec:covers}); self-injectivity and the Heller syzygy operator $\Omega$ (Section~\ref{sec:omega}); almost split sequences over arbitrary fields (Section~\ref{sec:ass}); Horseshoe syzygy invariance and closure of the extended periodic class $\cC$ (Section~\ref{sec:horseshoe}); and the Harada--Sai lemma, central-idempotent splitting, Auslander's bounded-length theorem, and the proofs of Theorems~\ref{thm:main} and~\ref{thm:dichotomy} (Section~\ref{sec:conclusion}), followed by an overview of the Lean~4 formalization (Section~\ref{sec:lean}).
+
+\section{Fitting's Lemma, Krull--Schmidt, and Projective Covers}\label{sec:covers}
+
+Throughout, $K$ is an arbitrary field and $A$ is a finite-dimensional $K$-algebra. In Lean, the core predicates are \leandecl{IsConnectedRing}{73}, \leandecl{IsIndecomposable}{78}, \leandecl{IsRepInfinite}{83}, and \leandecl{IsOmegaPeriodic}{91}. Every finitely generated left $A$-module $M$ (and likewise every finitely generated left $A^\op$-module) becomes a finite-dimensional $K$-vector space by restriction of scalars along the central algebra map $K \to A$ (\leandecl{kMod}{122}); write $d_K(M) \coloneqq \dim_K M < \infty$ (\leandecl{kdim}{139}). Write $A\text{-}\mathrm{mod}$ for the class of finitely generated left $A$-modules.
+
+\subsection{Fitting's lemma and Krull--Schmidt}
+Let $M \in A\text{-}\mathrm{mod}$ and $\varphi \in \End_A(M)$. Since the dimensions $d_K(\im(\varphi^n)) \le d_K(M)$ are bounded and non-increasing, the descending chain $\im(\varphi^n)$ stabilizes at some $n \ge 1$. Then $\varphi^n$ maps $\im(\varphi^n)$ surjectively, hence bijectively (by finite $K$-dimension), onto itself, yielding the Fitting decomposition $M = \im(\varphi^n) \oplus \ker(\varphi^n)$ (\leandecl{fitting\_decomp}{354}).
+
+Assume $M \in A\text{-}\mathrm{mod}$ is indecomposable ($M \neq 0$ and $M$ has no nontrivial direct-sum decomposition). Then every endomorphism $\varphi \in \End_A(M)$ is either an automorphism or nilpotent, see \leandecl{isUnit\_or\_nilpotent\_of\_indecomp}{422}, so $\End_A(M)$ is a local ring: for every $\varphi \in \End_A(M)$, either $\varphi$ or $1 - \varphi$ is a unit (since $\varphi^n = 0$ gives $(1 - \varphi)\sum_{j=0}^{n-1} \varphi^j = 1$, formalized in \leandecl{isUnit\_or\_isUnit\_one\_sub\_end}{461}), and by induction on $m$, whenever $\sum_{i=1}^m a_i = 1$ in $\End_A(M)$ at least one $a_i$ is a unit (\leandecl{exists\_isUnit\_of\_sum\_eq\_one}{469}). Moreover, a nonzero module $M$ is indecomposable precisely when the only idempotent elements of $\End_A(M)$ are $0$ and $1$, see \leandecl{isIndecomposable\_of\_idempotent\_end}{519}, and any nonzero retract of an indecomposable module $M$ is isomorphic to $M$ (\leandecl{equiv\_of\_retract\_indecomp}{569}).
+
+\begin{lemma}[Krull--Schmidt; \leandecl{krull\_schmidt}{822}]\label{lem:ks}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(1)}] Every $M \in A\text{-}\mathrm{mod}$ is isomorphic to a finite direct product $\prod_{i=1}^r X_i$ of indecomposable modules in $A\text{-}\mathrm{mod}$ \textup{(}\leandecl{exists\_indecomp\_decomp}{754}\textup{)}.
+  \item[\textup{(2)}] If $\prod_{i=1}^r X_i \cong \prod_{j=1}^s Y_j$ with all $X_i, Y_j \in A\text{-}\mathrm{mod}$ indecomposable, then $r = s$ and there is a permutation $\sigma \in S_r$ with $X_i \cong Y_{\sigma(i)}$ for all $1 \le i \le r$.
+  \item[\textup{(3)}] If $\bigl(\prod_{i=1}^r Y_i\bigr) \oplus Q_1 \cong \bigl(\prod_{j=1}^s Z_j\bigr) \oplus Q_2$ where $Y_i, Z_j \in A\text{-}\mathrm{mod}$ are indecomposable non-projective and $Q_1, Q_2 \in A\text{-}\mathrm{mod}$ are projective, then $r = s$ and $Y_i \cong Z_{\sigma(i)}$ for some $\sigma \in S_r$ \textup{(}\leandecl{krull\_schmidt\_nonproj}{982}\textup{)}.
+  \item[\textup{(4)}] Up to isomorphism, $A$ has only finitely many indecomposable projective modules in $A\text{-}\mathrm{mod}$, as proved in \leandecl{finite\_indecomp\_proj\_isoclasses}{1099}, and every such $P$ satisfies $d_K(P) \le d_K(A)$ \textup{(}\leandecl{kdim\_indecomp\_proj\_le\_self}{6711}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) is immediate by strong induction on $d_K(M)$. For~(2), induct on $r$. The case $r = 0$ forces $s = 0$ since each $Y_j \neq 0$. For $r \ge 1$, let $e : \prod_{i=1}^r X_i \xrightarrow{\sim} \prod_{j=1}^s Y_j$, with canonical injections $\iota_i, \iota_j'$ and projections $\pi_i, \pi_j'$. Then $\sum_{j=1}^s \pi_1 e^{-1} \iota_j' \pi_j' e \iota_1 = \id_{X_1}$ in local $\End_A(X_1)$, so some summand $u = \pi_1 e^{-1} \iota_{j_0}' \pi_{j_0}' e \iota_1$ is an automorphism. Thus $\pi_{j_0}' e \iota_1 : X_1 \to Y_{j_0}$ is a split monomorphism between nonzero indecomposables, hence an isomorphism, and comparing complements cancels $X_1$ and $Y_{j_0}$ so that the inductive hypothesis applies. Part~(3) follows by decomposing $Q_1$ and $Q_2$ into indecomposable summands (each projective, hence not isomorphic to any $Y_i$ or $Z_j$) and restricting the permutation from~(2) to the non-projective factors. For~(4), decompose ${}_A A \cong \prod_{i=1}^m P_i$; any finitely generated indecomposable projective $P$ is a direct summand of $A^n \cong \prod_{l=1}^{n m} P_{i_l}$, so $P \cong P_i$ for some $i$ by~(2) and $d_K(P) = d_K(P_i) \le d_K(A)$.
+\end{proof}
+
+\subsection{Jacobson radical and minimal projective covers}
+Define $J(A) \subseteq A$ as the intersection of the annihilators of all simple left $A$-modules (\leandecl{jac}{1248}), a two-sided ideal of $A$, and for any left $A$-module $M$ set $J M \coloneqq J(A) M$, the $A$-submodule generated by $\{r m : r \in J(A),\, m \in M\}$ (\leandecl{jacSub}{1260}). Every $A$-linear map $f : M \to N$ satisfies $f(J M) \subseteq J N$. If $0 \neq M \in A\text{-}\mathrm{mod}$, a proper submodule $N \subsetneq M$ of maximal $K$-dimension has simple quotient $M / N$, annihilated by $J(A)$, so $J M \subseteq N \subsetneq M$. Applying this to $M / N$ gives Nakayama's lemma: $N + J M = M$ implies $N = M$ (\leandecl{eq\_top\_of\_sup\_jacSub}{1290}). The descending chain of two-sided ideals $J(A)^t$ stabilizes at some $t \ge 1$ with $J(A)^{t+1} = J(A)^t$, whence $J(A)^t = 0$ by Nakayama's lemma (\leandecl{exists\_jacPow\_eq\_bot}{1318}).
+
+\begin{lemma}[Minimal projective covers; \leandecl{exists\_projCover}{1686}]\label{lem:cover}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(1)}] For every $M \in A\text{-}\mathrm{mod}$ and $f_0 \in \End_A(M)$ with $\im(f_0^2 - f_0) \subseteq J M$, there exists $e \in \End_A(M)$ with $e^2 = e$ and $\im(e - f_0) \subseteq J M$ \textup{(}\leandecl{lift\_idempotent\_mod\_jacSub}{1393}\textup{)}.
+  \item[\textup{(2)}] Every $M \in A\text{-}\mathrm{mod}$ admits a \emph{minimal projective cover}: a surjection $\pi : P \twoheadrightarrow M$ with $P \in A\text{-}\mathrm{mod}$ projective and $\ker \pi \subseteq J P$.
+  \item[\textup{(3)}] Minimal projective covers are unique up to isomorphism over $M$ \textup{(}\leandecl{projCover\_unique}{1849}\textup{)}, and for any projective surjection $q : Q \twoheadrightarrow M$ in $A\text{-}\mathrm{mod}$ there exists a projective module $R \in A\text{-}\mathrm{mod}$ with $\ker q \cong \ker \pi \oplus R$ \textup{(}\leandecl{projCover\_ker\_split}{1886}\textup{)}.
+  \item[\textup{(4)}] If $P \in A\text{-}\mathrm{mod}$ is indecomposable projective, then every proper submodule of $P$ is contained in $J P$, and $P / J P$ is simple \textup{(}\leandecl{indecomp\_proj\_jacSub}{1793}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Choose $t \ge 1$ with $J(A)^t = 0$, and iterate $f_{k+1} \coloneqq 3 f_k^2 - 2 f_k^3$ in $\End_A(M)$. In any ring one has the characteristic-free identity $f_{k+1}^2 - f_{k+1} = (f_k^2 - f_k)^2 (4 f_k^2 - 4 f_k - 3)$ and $f_{k+1} - f_k = (f_k^2 - f_k)(1 - 2 f_k)$. By induction on $k$, $\im(f_k^2 - f_k) \subseteq J(A)^{2^k} M$ and $\im(f_k - f_0) \subseteq J M$; choosing $k$ with $2^k \ge t$ yields $f_k^2 = f_k$.
+
+(2) Choosing a map from ${}_A A$ into a finite product of simple left $A$-modules with kernel of minimal $K$-dimension embeds $A / J(A)$ into a finite product of simples, so every $V \in A\text{-}\mathrm{mod}$ with $J V = 0$ is semisimple (for any submodule $U \subseteq V$, a submodule $W \subseteq V$ of minimal $K$-dimension with $U + W = V$ satisfies $U \cap W = 0$, since otherwise a maximal submodule of $W$ could be found avoiding a simple in $U \cap W$). Given $M \in A\text{-}\mathrm{mod}$, pick a surjection $q : F \twoheadrightarrow M$ with $F = A^n$. Semisimplicity splits the induced surjection $\bar q : F / J F \twoheadrightarrow M / J M$, yielding an idempotent $\bar e \in \End_A(F / J F)$ with $\ker \bar e = \ker \bar q$. Lifting $\bar e$ by~(1) gives an idempotent $e \in \End_A(F)$. Put $P = \im(e)$ (finitely generated projective) and $\pi = q|_P : P \to M$. Then $\im(\pi) + J M = M$, so $\pi$ is surjective by Nakayama's lemma, and if $x \in \ker \pi$ then $x \in \ker \bar q = \ker \bar e$ while $e(x) = x$, so $x \in J F \cap P = J P$ (as $P = e(F)$ splits off $F$).
+
+(3) Given a projective surjection $q : Q \twoheadrightarrow M$ and minimal cover $\pi : P \twoheadrightarrow M$, lift $q$ to $u : Q \to P$ with $\pi u = q$. Then $\im(u) + \ker \pi = P$, and since $\ker \pi \subseteq J P$, Nakayama's lemma shows $u$ is surjective. By projectivity of $P$, $u$ splits as $Q \cong P \oplus R$ with $R = \ker u$ finitely generated projective, restricting to $\ker q \cong \ker \pi \oplus R$. If $q$ is also minimal ($\ker q \subseteq J Q$), then $R = \ker u \subseteq \ker q \subseteq J Q$ projects onto $R = J R$, forcing $R = 0$ by Nakayama's lemma and $u : Q \xrightarrow{\sim} P$.
+
+(4) Since $P \neq 0$, $J P \subsetneq P$. As $P / J P$ is semisimple and any nontrivial decomposition of $P / J P$ lifts via~(1) to a nontrivial idempotent of $\End_A(P)$, $P / J P$ is simple. If $U \subseteq P$ is not contained in $J P$, simplicity of $P / J P$ gives $U + J P = P$, hence $U = P$ by Nakayama's lemma.
+\end{proof}
+
+\section{Self-Injectivity and the Heller Syzygy Operator \texorpdfstring{$\Omega$}{Omega}}\label{sec:omega}
+
+Assume throughout this section that ${}_A A$ is left self-injective. Then every projective $P \in A\text{-}\mathrm{mod}$, being a direct summand of $A^n$, is injective (\leandecl{injective\_of\_fg\_proj}{1996}).
+
+\begin{lemma}[Quasi-Frobenius module properties; \leandecl{exists\_embed\_free}{2241}]\label{lem:qf}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(1)}] If $I \in A\text{-}\mathrm{mod}$ is indecomposable injective and $S \subseteq I$ is a simple submodule, then $S$ is essential in $I$ \textup{(}every nonzero submodule of $I$ contains $S$\textup{)}, and any indecomposable injective $I' \in A\text{-}\mathrm{mod}$ containing a submodule isomorphic to $S$ satisfies $I' \cong I$ \textup{(}\leandecl{essential\_simple\_of\_indecomp\_inj}{2008}\textup{)}.
+  \item[\textup{(2)}] Every simple left $A$-module embeds into ${}_A A$ \textup{(}\leandecl{simple\_embeds\_in\_self}{2126}\textup{)}, and every $M \in A\text{-}\mathrm{mod}$ embeds into $A^k$ for some $k \in \N$.
+  \item[\textup{(3)}] A module in $A\text{-}\mathrm{mod}$ is projective if and only if it is injective \textup{(}\leandecl{projective\_of\_fg\_inj}{2280}\textup{)}, and every $M \in A\text{-}\mathrm{mod}$ admits an essential embedding $\iota : M \hookrightarrow E(M)$ into an injective module $E(M) \in A\text{-}\mathrm{mod}$ \textup{(}\leandecl{exists\_injHull}{2293}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) If a nonzero submodule $N \subseteq I$ satisfied $S \cap N = 0$, choose $U \supseteq N$ of maximal $K$-dimension with $S \cap U = 0$. The induced injection $S \hookrightarrow I / U$ extends by injectivity of $I$ to $g : I / U \to I$, which is injective by maximality of $U$ (if $\ker g \neq 0$, its preimage strictly enlarges $U$ while missing $S$). Then $g \circ \mathrm{mk}_U \in \End_A(I)$ restricts to the identity on $S \neq 0$, hence is not nilpotent, hence is bijective by Fitting's lemma, forcing $U = 0$, a contradiction. If $j : S \hookrightarrow I'$ is an embedding into an indecomposable injective $I'$, extend $j$ to $f : I \to I'$; then $\ker f \cap S = 0$ implies $\ker f = 0$ by essentiality, so $f$ splits by injectivity of $I$ and is an isomorphism by indecomposability of $I'$.
+
+(2) By Lemma~\ref{lem:ks}(4), select a finite irredundant set $\{P_a : a \in \cR\}$ of isomorphism-class representatives of the indecomposable projective summands of ${}_A A$. By Lemma~\ref{lem:cover}(3)--(4), every simple left $A$-module is isomorphic to $P_a / J P_a$ for a unique $a \in \cR$. Each $P_b$ ($b \in \cR$) is indecomposable injective and nonzero, so it contains a simple submodule $S_b$ (of minimal positive $K$-dimension), and $S_b \cong P_{\varphi(b)} / J P_{\varphi(b)}$ for a unique $\varphi(b) \in \cR$. By~(1), $\varphi : \cR \to \cR$ is injective, and since $\cR$ is finite, $\varphi$ is surjective; hence every simple left $A$-module embeds into some $P_b$ and therefore into ${}_A A$. For general $M \in A\text{-}\mathrm{mod}$, choose $k \in \N$ and $\iota : M \to A^k$ minimizing $d_K(\ker \iota)$; if $\ker \iota \neq 0$, pick a simple submodule $S \subseteq \ker \iota$, extend an embedding $S \hookrightarrow A$ to $\alpha : M \to A$ by injectivity of $A$, and observe that $(\iota, \alpha) : M \to A^{k+1}$ has strictly smaller kernel, a contradiction.
+
+(3) Any injective $I \in A\text{-}\mathrm{mod}$ embeds into $A^k$ by~(2), hence splits off $A^k$ and is projective. For any $M \in A\text{-}\mathrm{mod}$, fix an embedding $\iota_0 : M \hookrightarrow I_0 = A^k$ by~(2) (with $I_0 \in A\text{-}\mathrm{mod}$ injective). Choose a submodule $E \subseteq I_0$ containing $\im(\iota_0)$ of maximal $K$-dimension such that $\im(\iota_0)$ is essential in $E$, and then choose $U \subseteq I_0$ of maximal $K$-dimension with $E \cap U = 0$. The restricted quotient map $q : E \hookrightarrow I_0 / U$ is injective and essential (any nonzero submodule of $I_0 / U$ lifts to a submodule strictly containing $U$, hence meeting $E$ nontrivially). By injectivity of $I_0$, extend the inclusion $E \hookrightarrow I_0$ along $q$ to $g : I_0 / U \to I_0$. Essentiality of $q$ makes $g$ injective, so $g$ transfers essentiality of $\im(\iota_0)$ in $q(E)$ (hence in $I_0 / U$) to essentiality of $\im(\iota_0)$ in $g(I_0 / U) \supseteq E$. By maximality of $E$, $g(I_0 / U) = E$, so $g \circ \mathrm{mk}_U : I_0 \to E$ restricts to $\id_E$; thus $E \in A\text{-}\mathrm{mod}$ is a direct summand of $I_0$, hence injective, and $\iota_0 : M \hookrightarrow E$ is essential.
+\end{proof}
+
+For every $M \in A\text{-}\mathrm{mod}$, fix a minimal projective cover $\pi_M : P(M) \twoheadrightarrow M$ and define $\Omega(M) \coloneqq \ker \pi_M \in A\text{-}\mathrm{mod}$ (\leandecl{omega}{2507}), with iterates $\Omega^0(M) = M$ and $\Omega^{d+1}(M) = \Omega(\Omega^d(M))$ (\leandecl{omegaIter}{2964}). By Lemma~\ref{lem:cover}(3), $\Omega$ preserves isomorphism and commutes with finite direct products up to isomorphism: $\Omega(\prod_{i=1}^r Y_i) \cong \prod_{i=1}^r \Omega(Y_i)$ (\leandecl{omega\_pi\_equiv}{5261}).
+
+\begin{proposition}[Properties of $\Omega$]\label{prop:omega}
+Let $M, N \in A\text{-}\mathrm{mod}$ be indecomposable and non-projective.
+\begin{enumerate}
+  \item[\textup{(1)}] $\Omega(M)$ is non-projective \textup{(}\leandecl{omega\_not\_proj}{2561}\textup{)}.
+  \item[\textup{(2)}] $\Omega(M)$ is essential in $P(M)$ \textup{(}\leandecl{omega\_essential}{2590}\textup{)}.
+  \item[\textup{(3)}] $\Omega(M)$ is indecomposable \textup{(}\leandecl{omega\_indecomp}{2672}\textup{)}.
+  \item[\textup{(4)}] If $\Omega(M) \cong \Omega(N)$, then $M \cong N$ \textup{(}\leandecl{equiv\_of\_omega\_equiv}{2851}\textup{)}.
+  \item[\textup{(5)}] An indecomposable module $X \in A\text{-}\mathrm{mod}$ is $\Omega$-periodic in the sense of~\eqref{eq:periodic-res} if and only if $X$ is non-projective and $\Omega^d(X) \cong X$ for some $d \ge 1$ \textup{(}\leandecl{isOmegaPeriodic\_iff}{3075}\textup{)}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) If $\Omega(M)$ were projective, it would be injective by Lemma~\ref{lem:qf}(3), so $\Omega(M) \subseteq P(M)$ would admit a retraction $r : P(M) \to \Omega(M)$. Then $P(M) = \ker r + \Omega(M) \subseteq \ker r + J P(M)$, forcing $\ker r = P(M)$, $\Omega(M) = 0$, and $M \cong P(M)$ projective, a contradiction.
+
+(2) Let $j : \Omega(M) \hookrightarrow E$ be a finitely generated injective hull (Lemma~\ref{lem:qf}(3)). Since $P(M)$ is injective, extend $\Omega(M) \hookrightarrow P(M)$ along $j$ to $g : E \to P(M)$; essentiality of $j$ makes $g$ injective, and injectivity of $E$ splits $P(M) = U \oplus V$ with $\Omega(M) \subseteq U = \im(g) \cong E$. Then $M = \pi_M(U) \oplus \pi_M(V)$ (as $\Omega(M) \subseteq U$). Since $M$ is indecomposable, either $\pi_M(U) = 0$---giving $\Omega(M) = U \cong E$ injective and hence projective, contradicting~(1)---or $\pi_M(V) = 0$, giving $V \subseteq \Omega(M) \cap V \subseteq U \cap V = 0$ and $P(M) = U \cong E$, so $\Omega(M)$ is essential in $P(M)$.
+
+(3) Suppose $\Omega(M) = S_1 \oplus S_2$ with $S_1, S_2 \neq 0$, and take injective hulls $j_i : S_i \hookrightarrow E_i$. Extending $\Omega(M) \hookrightarrow P(M)$ to $g : E_1 \oplus E_2 \to P(M)$, essentiality of $S_1 \oplus S_2$ in $E_1 \oplus E_2$ makes $g$ injective, so $g(E_1 \oplus E_2)$ splits off $P(M)$ and contains the essential submodule $\Omega(M)$, forcing $g$ to be an isomorphism. Then $M = \pi_M(g(E_1)) \oplus \pi_M(g(E_2))$. By indecomposability of $M$, $\pi_M(g(E_i)) = 0$ for some $i$; then $g(E_i) \subseteq \Omega(M) \subseteq J P(M)$ is a direct summand of $P(M)$, so Nakayama's lemma forces $g(E_i) = 0$ and $S_i = 0$, a contradiction.
+
+(4) Extend an isomorphism $e : \Omega(M) \xrightarrow{\sim} \Omega(N) \subseteq P(N)$ to $u : P(M) \to P(N)$ by injectivity of $P(N)$. Then $u$ is injective by~(2) for $M$, so $\im(u)$ is an injective direct summand of $P(N)$ containing the essential submodule $\Omega(N)$, whence $u$ is an isomorphism sending $\Omega(M)$ onto $\Omega(N)$ and inducing $M \cong P(M) / \Omega(M) \xrightarrow{\sim} P(N) / \Omega(N) \cong N$.
+
+(5) If $X$ is non-projective and $\Omega^d(X) \cong X$ ($d \ge 1$), setting $K_i = \Omega^i(X)$ and $P_i = P(\Omega^i(X))$ produces~\eqref{eq:periodic-res}. Conversely, given~\eqref{eq:periodic-res} with $X$ indecomposable non-projective, induction on $i$ using Lemma~\ref{lem:cover}(3) yields finitely generated projective modules $Q_i$ with $K_i \cong \Omega^i(X) \oplus Q_i$ (\leandecl{syzygy\_step\_split}{3015}). At $i = d$, $\Omega^d(X) \oplus Q_d \cong K_d \cong X$; since $\Omega^d(X)$ is indecomposable (hence nonzero) by~(1) and~(3) and $X$ is indecomposable, $Q_d = 0$ and $\Omega^d(X) \cong X$.
+\end{proof}
+
+\section{Almost Split Sequences over Arbitrary Fields}\label{sec:ass}
+
+Let $A$ be a finite-dimensional $K$-algebra. Following Auslander and Reiten~\cite{AuslanderReiten1975,AuslanderReitenSmalo1995}, a short exact sequence $0 \to L \xrightarrow{f} E \xrightarrow{g} N \to 0$ in $A\text{-}\mathrm{mod}$ is \emph{almost split} (\leandecl{IsAlmostSplit}{4116}) if $L$ and $N$ are indecomposable, $g$ is not a split epimorphism, and every morphism $h : Z \to N$ in $A\text{-}\mathrm{mod}$ that is not a split epimorphism factors through $g$ ($h = g u$ for some $u : Z \to E$).
+
+\begin{lemma}[Left lifting and uniqueness; \leandecl{isAlmostSplit\_left\_lift}{4200}]\label{lem:ass-basic}
+Let $0 \to L \xrightarrow{f} E \xrightarrow{g} N \to 0$ be an almost split sequence in $A\text{-}\mathrm{mod}$.
+\begin{enumerate}
+  \item[\textup{(1)}] Every morphism $h : L \to Z$ in $A\text{-}\mathrm{mod}$ that is not a split monomorphism factors through $f$ \textup{(}$h = v f$ for some $v : E \to Z$\textup{)}.
+  \item[\textup{(2)}] If $0 \to L' \xrightarrow{f'} E' \xrightarrow{g'} N' \to 0$ is also almost split, then $N \cong N'$ implies $L \cong L'$ and $E \cong E'$ \textup{(}\leandecl{almostSplit\_unique\_ending}{4749}\textup{)}, and $L \cong L'$ implies $N \cong N'$ and $E \cong E'$ \textup{(}\leandecl{almostSplit\_unique\_starting}{4847}\textup{)}.
+  \item[\textup{(3)}] Neither $N$ nor \textup{(}when ${}_A A$ is left self-injective\textup{)} $L$ is projective.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Form the pushout $W = (Z \oplus E) / \{(h(l), -f(l)) : l \in L\}$, yielding a short exact sequence $0 \to Z \xrightarrow{\iota} W \xrightarrow{q} N \to 0$ and a morphism $\alpha : E \to W$ with $\alpha f = \iota h$ and $q \alpha = g$. We claim $q$ is a split epimorphism. Suppose not; then $q = g u$ for some $u : W \to E$. Since $g(\id_E - u \alpha) = g - q \alpha = 0$, we have $\id_E - u \alpha = f \rho$ for some $\rho : E \to L$, while $g(u \alpha f) = g(u \iota h) = q \iota h = 0$ shows $u \iota = f \beta$ ($\beta : Z \to L$) and restricts $u \alpha$ to $\gamma = \beta h \in \End_A(L)$ satisfying $\id_L - \gamma = \rho f$. Because $f$ does not split, $\rho f$ is not a unit, so by locality of $\End_A(L)$, $\gamma = \beta h$ is a unit, making $\gamma^{-1} \beta$ a retraction of $h$, a contradiction. Thus $q$ admits a section $s : N \to W$; then $q(\alpha - s g) = 0$ writes $\alpha - s g = \iota v$ for a morphism $v : E \to Z$, and $\iota v f = \alpha f - s g f = \iota h$ implies $v f = h$ by injectivity of $\iota$.
+
+(2) Assume $e_N : N \xrightarrow{\sim} N'$. Since $e_N g$ and $e_N^{-1} g'$ are not split epi, they lift to $u : E \to E'$ ($g' u = e_N g$) and $u' : E' \to E$ ($g u' = e_N^{-1} g'$), restricting to $w : L \to L'$ and $w' : L' \to L$. Because $g(\id_E - u' u) = 0$, $\id_E - u' u = f \rho$ restricts to $\id_L - w' w = \rho f$, which is not a unit since $f$ does not split; by locality of $\End_A(L)$, $w' w$ is a unit, and symmetrically $w w'$ is a unit, so $w : L \xrightarrow{\sim} L'$. By the five lemma, $u : E \to E'$ is also an isomorphism. The dual argument using~(1) proves uniqueness from $L \cong L'$.
+
+(3) Since $g$ does not split, $N$ is not projective; when ${}_A A$ is self-injective, $f$ does not split so $L$ is not injective, hence not projective by Lemma~\ref{lem:qf}(3).
+\end{proof}
+
+To construct almost split sequences without assuming algebraic closure or symmetry, let $D = \Hom_K(-, K)$ denote the exact contravariant duality between $A\text{-}\mathrm{mod}$ and $A^\op\text{-}\mathrm{mod}$, with canonical evaluation isomorphism $M \xrightarrow{\sim} D(D(M))$ (\leandecl{KDual}{3253}, \leandecl{OpDual}{3350}, \leandecl{evalEquiv}{3453}, \leandecl{opDual\_exact}{3502}). Note that $D(Q)$ is an injective left $A$-module for every finitely generated projective left $A^\op$-module $Q$ (\leandecl{opDual\_proj\_injective}{3633}), as $\Hom_A(-, D(A^\op)) \cong D(-)$ is exact. Write $P^* = \Hom_A(P, A) \in A^\op\text{-}\mathrm{mod}$ (\leandecl{ADual}{3733}), which is fully faithful and reflexive on finitely generated projective left $A$-modules (\leandecl{aDual\_full\_faithful}{3862}), and define the Nakayama functor $\nu(P) \coloneqq D(P^*) \in A\text{-}\mathrm{mod}$ (\leandecl{Nak}{3949}). For every projective $P \in A\text{-}\mathrm{mod}$ and every left $A$-module $Z$, the canonical $K$-linear map
+\begin{equation}\label{eq:nak}
+  \Phi_{P, Z} : D\bigl(\Hom_A(P, Z)\bigr) \xrightarrow{\;\sim\;} \Hom_A\bigl(Z, \nu(P)\bigr), \qquad \bigl(\Phi_{P, Z}(\Lambda)(z)\bigr)(\varphi) \coloneqq \Lambda\bigl(p \mapsto \varphi(p) z\bigr),
+\end{equation}
+is a functorial bijection (\leandecl{nakPair\_bijective}{4018}): for $P = A^n$ its explicit inverse sends $\psi$ to $\alpha \mapsto \sum_{k=1}^n \psi(\alpha(e_k))(\mathrm{pr}_k)$, and the general case follows by passing to direct summands.
+
+\begin{proposition}[Existence and standard projective sequences]\label{prop:ass-exist}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(1)}] For every indecomposable non-projective $N \in A\text{-}\mathrm{mod}$, there exists an almost split sequence $0 \to L \to E \to N \to 0$ in $A\text{-}\mathrm{mod}$ \textup{(}\leandecl{exists\_almostSplit\_ending}{4296}\textup{)}.
+  \item[\textup{(2)}] If ${}_A A$ is left self-injective, then every indecomposable non-projective $L \in A\text{-}\mathrm{mod}$ begins an almost split sequence $0 \to L \to E \to N \to 0$ in $A\text{-}\mathrm{mod}$, formalized in \leandecl{exists\_almostSplit\_starting}{4678}.
+  \item[\textup{(3)}] If ${}_A A$ is left self-injective and $P \in A\text{-}\mathrm{mod}$ is indecomposable projective with $J P \neq 0$, let $S = \soc(P) \subseteq J P$ be its unique simple submodule. Then $J P$ and $P / S$ are indecomposable non-projective and
+  \begin{equation}\label{eq:std-proj}
+    0 \longrightarrow J P \xrightarrow{\;f\;} (J P / S) \oplus P \xrightarrow{\;g\;} P / S \longrightarrow 0,
+  \end{equation}
+  where $f(j) = (j + S, -j)$ and $g(j + S, p) = (j + p) + S$, is almost split, as proved in \leandecl{almostSplit\_proj\_standard}{4983} \textup{(}cf.~\cite[Prop.~V.5.5]{AuslanderReitenSmalo1995}\textup{)}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Choose a minimal projective presentation $P_1 \xrightarrow{p} P_0 \xrightarrow{\pi_0} N \to 0$ (so $\im(p) = \ker \pi_0 \subseteq J P_0$ and $\ker p \subseteq J P_1$). Since $\End_A(N)$ is local, its unique maximal ideal $\mathfrak{r}$ of non-units is a proper $K$-subspace not containing $\id_N$; pick a $K$-linear functional $\lambda : \End_A(N) \to K$ vanishing on $\mathfrak{r}$ with $\lambda(\id_N) \neq 0$, and extend $\lambda$ along the $K$-linear injection $(- \circ \pi_0) : \End_A(N) \hookrightarrow \Hom_A(P_0, N)$ to $\Lambda \in D(\Hom_A(P_0, N))$. Put $\psi = \Phi_{P_0, N}(\Lambda) : N \to \nu(P_0)$, $L = \ker(\nu(p)) \cong D(\coker(p^*))$, and define the pullback $E = \{(y, x) \in \nu(P_1) \oplus N : \nu(p)(y) = \psi(x)\}$, with $f(l) = (l, 0)$ and $g(y, x) = x$.
+
+To check surjectivity of $g$, let $x \in N$. If $\varphi_0 \in P_0^*$ satisfies $\varphi_0 \circ p = 0$, then $\varphi_0 = \varphi \circ \pi_0$ for some $\varphi \in N^*$, so $\psi(x)(\varphi_0) = \Lambda(u \circ \pi_0) = \lambda(u)$ where $u(w) = \varphi(w) x \in \End_A(N)$; since $N$ is non-projective, $u$ cannot be a unit (else $N$ splits off ${}_A A$), hence $u \in \mathfrak{r}$ and $\psi(x)(\varphi_0) = 0$. Therefore $\psi(x) \in D(P_0^*)$ factors over $K$ through $p^* : P_0^* \to P_1^*$, yielding $y \in \nu(P_1)$ with $\nu(p)(y) = \psi(x)$. Thus $0 \to L \xrightarrow{f} E \xrightarrow{g} N \to 0$ is exact. If $g$ had a section $(s_1, \id_N)$, writing $s_1 = \Phi_{P_1, N}(\mu)$ and using naturality of $\Phi$ would give $\Lambda(\alpha) = \mu(\alpha \circ p)$, forcing $0 \neq \lambda(\id_N) = \Lambda(\pi_0) = \mu(\pi_0 \circ p) = 0$. Given any non-split-epi $h : Z \to N$ in $A\text{-}\mathrm{mod}$, any $\alpha \in \Hom_A(P_0, Z)$ with $\alpha \circ p = 0$ factors as $\beta \circ \pi_0$ with $h \circ \beta \in \mathfrak{r}$, so $\Lambda(h \circ \alpha) = \lambda(h \circ \beta) = 0$; hence $\alpha \mapsto \Lambda(h \circ \alpha)$ factors through $(- \circ p)$ as $\mu(\alpha \circ p)$ for some $\mu \in D(\Hom_A(P_1, Z))$, and $u(z) = (\Phi_{P_1, Z}(\mu)(z), h(z)) \in E$ satisfies $g u = h$.
+
+Finally, $L \neq 0$ because $g$ does not split, so $T = \coker(p^*) \neq 0$ in $A^\op\text{-}\mathrm{mod}$. Any idempotent $\bar e \in \End_{A^\op}(T)$ lifts to $e_1 \in \End_{A^\op}(P_1^*)$ and $e_0 \in \End_{A^\op}(P_0^*)$ with $p^* e_0 = e_1 p^*$, hence by full faithfulness of $(-)^*$ to $u_i \in \End_A(P_i)$ with $u_0 p = p u_1$, descending to $u \in \End_A(N)$. Either $u$ or $1 - u$ is a unit. If $u$ is a unit, Nakayama's lemma on $\ker \pi_0 \subseteq J P_0$ and then $\ker p \subseteq J P_1$ implies $u_0$ and $u_1$ are automorphisms, so $e_1$ and $\bar e$ are surjective and $\bar e = 1$; similarly, if $1 - u$ is a unit, then $\bar e = 0$. Thus $T$ and $L \cong D(T)$ are indecomposable.
+
+(2) Since $L \in A\text{-}\mathrm{mod}$ is indecomposable non-projective, $D(L) \in A^\op\text{-}\mathrm{mod}$ is indecomposable and non-projective (if $D(L)$ were projective, $L \cong D(D(L))$ would be injective, hence projective by Lemma~\ref{lem:qf}(3)). Applying~(1) to $D(L)$ over $A^\op$ and applying $D$ yields an almost split sequence $0 \to L \to E \to N \to 0$ in $A\text{-}\mathrm{mod}$ (via $M \cong D(D(M))$ and exactness of $D$).
+
+(3) Since $J P \neq 0$, the simple quotient $P / J P$ is non-projective (else $J P$ splits off $P$, contradicting Nakayama's lemma), so $J P = \Omega(P / J P)$ is indecomposable non-projective by Proposition~\ref{prop:omega}(1),(3), and the essential simple socle $S$ (Lemma~\ref{lem:qf}(1)) satisfies $S \subseteq J P$. The quotient $P / S$ is non-projective (else $S$ splits off $P$, contradicting essentiality) and indecomposable (any idempotent $\bar e \in \End_A(P / S)$ lifts to $u \in \End_A(P)$; one of $u, 1 - u$ is a unit, making $\bar e$ or $1 - \bar e$ surjective and hence $\bar e \in \{0, 1\}$). Exactness of~\eqref{eq:std-proj} is immediate. If $(s_1, s_2)$ split $g$, then $\im(s_2 \circ \mathrm{mk}_S) + J P = P$, so $s_2 \circ \mathrm{mk}_S : P \to P$ would be surjective and hence injective, contradicting $S \neq 0$. Lastly, let $h : Z \to P / S$ in $A\text{-}\mathrm{mod}$ not be split epi; we lift $h$ along $g$ by strong induction on $d_K(Z)$. If $h$ is not surjective, $\mathrm{mk}_S^{-1}(\im(h)) \subsetneq P$ lies in $J P$ by Lemma~\ref{lem:cover}(4), so $h$ factors through $J P / S \hookrightarrow (J P / S) \oplus P$. If $h$ is surjective, lift $\mathrm{mk}_S$ along $h$ to $\sigma : P \to Z$, so $\ker \sigma \subseteq S$. Since $S$ is simple and $\ker \sigma = S$ would split $h$, we have $\ker \sigma = 0$. By injectivity of $P$, pick $\tau : Z \to P$ with $\tau \sigma = \id_P$, so $Z = \im(\sigma) \oplus Z'$ with $Z' = \ker \tau$, $d_K(Z') < d_K(Z)$, and $h|_{Z'}$ not split epi; lifting $h|_{Z'}$ by induction and using $z \mapsto (0, \tau(z))$ on $\im(\sigma)$ lifts $h$.
+\end{proof}
+
+\section{Horseshoe Syzygy Invariance and Closure of the Periodic Class}\label{sec:horseshoe}
+
+Assume from now on that ${}_A A$ is left self-injective. We first verify that $\Omega$ carries almost split sequences to almost split sequences while applying $\Omega$ to all non-projective middle summands.
+
+\begin{lemma}[Horseshoe syzygy invariance; \leandecl{almostSplit\_omega}{5329}]\label{lem:horseshoe}
+Let $0 \to L \xrightarrow{f} E \xrightarrow{g} N \to 0$ be an almost split sequence in $A\text{-}\mathrm{mod}$, and decompose $E \cong \bigl(\prod_{i=1}^r Y_i\bigr) \oplus Q$ with $Y_1, \dots, Y_r \in A\text{-}\mathrm{mod}$ and $Q \in A\text{-}\mathrm{mod}$ projective. For every $d \ge 0$, there exist an almost split sequence $0 \to \Omega^d(L) \to K_d \to \Omega^d(N) \to 0$ in $A\text{-}\mathrm{mod}$ and a projective module $Q_d \in A\text{-}\mathrm{mod}$ such that $K_d \cong \bigl(\prod_{i=1}^r \Omega^d(Y_i)\bigr) \oplus Q_d$ \textup{(}\leandecl{almostSplit\_omegaIter}{5576}\textup{)}.
+\end{lemma}
+
+\begin{proof}
+By induction on $d$, it suffices to prove the case $d = 1$. Lift $\pi_N : P(N) \twoheadrightarrow N$ along $g$ to $\sigma : P(N) \to E$, and form the projective surjection $\pi_E : P(L) \oplus P(N) \twoheadrightarrow E$, $\pi_E(a, b) = f(\pi_L(a)) + \sigma(b)$, with kernel $K_1 = \ker \pi_E$. By the Horseshoe diagram, $0 \to \Omega(L) \xrightarrow{f_1} K_1 \xrightarrow{g_1} \Omega(N) \to 0$ (where $f_1(u) = (u, 0)$ and $g_1(a, b) = b$) is exact, $\Omega(L)$ and $\Omega(N)$ are indecomposable non-projective by Lemma~\ref{lem:ass-basic}(3) and Proposition~\ref{prop:omega}(1),(3), and Lemma~\ref{lem:cover}(3) yields a projective $Q_1 \in A\text{-}\mathrm{mod}$ with $K_1 \cong \Omega(\prod_{i=1}^r Y_i) \oplus Q_1 \cong (\prod_{i=1}^r \Omega(Y_i)) \oplus Q_1$.
+
+If $r_1 : K_1 \to \Omega(L)$ retracted $f_1$, extend $r_1$ by injectivity of $P(L)$ to $\rho : P(L) \oplus P(N) \to P(L)$. Then $\pi_L \circ \rho$ kills $K_1$ and descends to $\bar r : E \to L$, while $\id_{P(L)} - \rho|_{P(L)}$ kills $\Omega(L)$ and factors as $\beta \circ \pi_L$ ($\beta : L \to P(L)$), giving $\id_L - \bar r f = \pi_L \beta$. Since $L$ is non-projective, $\pi_L \beta$ is not a unit, so locality of $\End_A(L)$ forces $\bar r f$ to be a unit, splitting $f$, a contradiction. Thus $g_1$ is not split epi.
+
+Now let $h : Z \to \Omega(N)$ in $A\text{-}\mathrm{mod}$ not be split epi. By Lemma~\ref{lem:qf}(2), embed $\iota_Z : Z \hookrightarrow I_Z = A^k$ (which is simultaneously projective and injective) and let $\pi_Z : I_Z \twoheadrightarrow C = I_Z / \im(\iota_Z)$ be the cokernel. Using injectivity of $P(N)$, extend $h : Z \to \Omega(N) \subseteq P(N)$ along $\iota_Z$ to $\hat h : I_Z \to P(N)$; then $\pi_N \hat h$ vanishes on $\im(\iota_Z)$ and descends to $\bar h : C \to N$. If $\bar h$ had a section $s : N \to C$, lifting $s \pi_N$ along $\pi_Z$ to $\hat s : P(N) \to I_Z$ would restrict to $s_0 : \Omega(N) \to Z$, and since $\pi_N(\id_{P(N)} - \hat h \hat s) = 0$ we obtain $\gamma : P(N) \to \Omega(N)$ with $\id_{\Omega(N)} - h s_0 = \gamma|_{\Omega(N)}$; as $\Omega(N)$ is non-projective (hence not a retract of $P(N)$), $\gamma|_{\Omega(N)}$ is not a unit, so $h s_0$ is a unit by locality of $\End_A(\Omega(N))$, contradicting that $h$ is not split epi. Thus $\bar h = g u_C$ for some $u_C : C \to E$. By projectivity of $I_Z$, lift $u_C \pi_Z$ along $\pi_E$ to $\hat u = (\hat u_1, \hat u_2) : I_Z \to P(L) \oplus P(N)$, which restricts to $u_0 : Z \to K_1$. Moreover, $\pi_N(\hat h - \hat u_2) = \bar h \pi_Z - g \pi_E \hat u = 0$, so $\hat h - \hat u_2$ lands in $\Omega(N)$ and lifts along $g_1$ by projectivity of $I_Z$ to $\hat \delta : I_Z \to K_1$. Setting $u = u_0 + \hat \delta \iota_Z : Z \to K_1$ gives $g_1(u(z)) = \hat u_2(\iota_Z(z)) + (\hat h(\iota_Z(z)) - \hat u_2(\iota_Z(z))) = h(z)$.
+\end{proof}
+
+Define the \emph{extended periodic class} $\cC$ (\leandecl{InPerClass}{5616}) to consist of all indecomposable modules $X \in A\text{-}\mathrm{mod}$ such that either $X$ is $\Omega$-periodic, or $X$ is projective and $J X$ is indecomposable and $\Omega$-periodic.
+
+\begin{lemma}[Closure of $\cC$ under almost split sequences]\label{lem:closure}
+Let $0 \to L \xrightarrow{f} E \xrightarrow{g} N \to 0$ be an almost split sequence in $A\text{-}\mathrm{mod}$.
+\begin{enumerate}
+  \item[\textup{(1)}] If $N$ is $\Omega$-periodic, then $L$ is $\Omega$-periodic and every indecomposable direct summand of $E$ belongs to $\cC$ \textup{(}\leandecl{almostSplit\_ending\_inPerClass}{5760}\textup{)}.
+  \item[\textup{(2)}] If $L$ is $\Omega$-periodic, then $N$ is $\Omega$-periodic and every indecomposable direct summand of $E$ belongs to $\cC$ \textup{(}\leandecl{almostSplit\_starting\_inPerClass}{5980}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) By Proposition~\ref{prop:omega}(5), pick $d \ge 1$ with $\Omega^d(N) \cong N$. Using Lemma~\ref{lem:ks}(1), write $E \cong (\prod_{i=1}^r Y_i) \oplus Q$ with each $Y_i$ indecomposable non-projective and $Q$ projective. By Lemma~\ref{lem:horseshoe}, there is an almost split sequence $0 \to \Omega^d(L) \to K_d \to \Omega^d(N) \to 0$ with $K_d \cong (\prod_{i=1}^r \Omega^d(Y_i)) \oplus Q_d$ and $Q_d$ projective. Since $\Omega^d(N) \cong N$, Lemma~\ref{lem:ass-basic}(2) yields $\Omega^d(L) \cong L$ (so $L$ is $\Omega$-periodic) and $(\prod_{i=1}^r \Omega^d(Y_i)) \oplus Q_d \cong (\prod_{i=1}^r Y_i) \oplus Q$. Each $\Omega^d(Y_i)$ is indecomposable non-projective by Proposition~\ref{prop:omega}(1),(3), so Lemma~\ref{lem:ks}(3) supplies a permutation $\sigma \in S_r$ with $\Omega^d(Y_i) \cong Y_{\sigma(i)}$ for every $i$. Choosing $k \ge 1$ with $\sigma^k = \id$ gives $\Omega^{k d}(Y_i) \cong Y_{\sigma^k(i)} = Y_i$, so every $Y_i$ is $\Omega$-periodic (cf.~\cite[Lemma~2.31.6]{Benson1984}).
+
+Let $X$ be an indecomposable direct summand of $E$, with $\iota_X : X \to E$ and $\pi_X : E \to X$ satisfying $\pi_X \iota_X = \id_X$. If $X$ is non-projective, then $X \cong Y_i$ for some $i$ by Lemma~\ref{lem:ks}(2), so $X \in \cC$. Suppose $X$ is projective (hence injective). Note that $\pi_X f \neq 0$ (else $g \iota_X : X \to N$ is injective, splits by injectivity of $X$, and makes $N \cong X$ projective) and $\pi_X f$ is not surjective (else it splits by projectivity of $X$ and makes $L \cong X$ projective). By Lemma~\ref{lem:cover}(4), $0 \neq \im(\pi_X f) \subseteq J X$, so $J X \neq 0$ (hence $J X$ is indecomposable by Proposition~\ref{prop:ass-exist}(3)) and $\pi_X f = \iota_J \alpha$ for a morphism $\alpha : L \to J X$, where $\iota_J : J X \hookrightarrow X$. If $\alpha$ were not a split monomorphism, Lemma~\ref{lem:ass-basic}(1) would give $\beta : E \to J X$ with $\beta f = \alpha$; then $\pi_X - \iota_J \beta$ kills $\im(f)$ and factors as $\gamma g$ ($\gamma : N \to X$), yielding $\id_X = \iota_J \beta \iota_X + \gamma g \iota_X$ in local $\End_A(X)$. Since $\im(\iota_J \beta \iota_X) \subseteq J X \subsetneq X$, the term $\gamma g \iota_X$ must be a unit, splitting $g \iota_X$ and forcing $N \cong X$ projective, a contradiction. Hence $\alpha : L \to J X$ is a split monomorphism between nonzero indecomposables, so $J X \cong L$ is $\Omega$-periodic and $X \in \cC$.
+
+(2) Choose $d \ge 1$ with $\Omega^d(L) \cong L$. Lemma~\ref{lem:horseshoe} and uniqueness of almost split sequences starting at $\Omega^d(L) \cong L$ (Lemma~\ref{lem:ass-basic}(2)) yield $\Omega^d(N) \cong N$, so $N$ is $\Omega$-periodic; part~(1) then places every indecomposable summand of $E$ in $\cC$.
+\end{proof}
+
+\begin{corollary}[Non-isomorphism factorization inside $\cC$]\label{cor:factor}
+Let $X \in \cC$ and let $Z \in A\text{-}\mathrm{mod}$ be indecomposable with $X \not\cong Z$.
+\begin{enumerate}
+  \item[\textup{(1)}] Every $h \in \Hom_A(X, Z)$ equals $\sum_{i=1}^r v_i f_i$ for modules $W_i \in \cC$, non-bijective maps $f_i : X \to W_i$, and maps $v_i : W_i \to Z$ \textup{(}\leandecl{inPerClass\_factor\_left}{6006}\textup{)}.
+  \item[\textup{(2)}] Every $h \in \Hom_A(Z, X)$ equals $\sum_{i=1}^r g_i u_i$ for modules $W_i \in \cC$, maps $u_i : Z \to W_i$, and non-bijective maps $g_i : W_i \to X$ \textup{(}\leandecl{inPerClass\_factor\_right}{6072}\textup{)}.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+If $X$ is non-projective, then $X$ is $\Omega$-periodic. Since $Z$ is indecomposable and $X \not\cong Z$, $h$ is not a split monomorphism in~(1) (resp.\ not a split epimorphism in~(2)), so by Proposition~\ref{prop:ass-exist}(2) and Lemma~\ref{lem:ass-basic}(1) (resp.\ Proposition~\ref{prop:ass-exist}(1)) it factors through the middle term $E \cong \prod_{i=1}^r W_i$ of the almost split sequence starting (resp.\ ending) at $X$, where each indecomposable summand $W_i$ lies in $\cC$ by Lemma~\ref{lem:closure} and none of the component maps $X \to W_i$ (resp.\ $W_i \to X$) is bijective (else the sequence would split).
+
+Now suppose $X$ is projective (hence injective), so $J X$ is indecomposable and $\Omega$-periodic (in particular $J X \neq 0$ and $J X \in \cC$). In~(2), $h : Z \to X$ is not surjective (else it splits and $Z \cong X$), so $\im(h) \subseteq J X$ by Lemma~\ref{lem:cover}(4), factoring $h$ through the non-bijective inclusion $J X \hookrightarrow X$ with $J X \in \cC$. In~(1), let $S = \soc(X)$; by Proposition~\ref{prop:ass-exist}(3), we have the standard almost split sequence $0 \to J X \to (J X / S) \oplus X \to X / S \to 0$. Since $J X$ is $\Omega$-periodic, Lemma~\ref{lem:closure}(2) forces $X / S$ to be indecomposable and $\Omega$-periodic, so $X / S \in \cC$ (with no weak-symmetry hypothesis). As $h : X \to Z$ is not injective (else it splits by injectivity of $X$ and $Z \cong X$), $\ker h \neq 0$ contains the essential simple socle $S$, so $h$ factors through the non-bijective quotient map $X \twoheadrightarrow X / S$ with $X / S \in \cC$.
+\end{proof}
+
+\section{Harada--Sai, Connectedness Splitting, and Main Proofs}\label{sec:conclusion}
+
+Continue to assume that $A$ is a finite-dimensional left self-injective $K$-algebra.
+
+\begin{lemma}[Harada--Sai~\cite{HaradaSai1970}; \leandecl{harada\_sai}{6199}]\label{lem:hs}
+Fix $b \in \N$. For every $0 \le n \le b$, any composite $f : X \to Y$ of $2^n - 1$ non-bijective $A$-linear maps between indecomposable modules in $A\text{-}\mathrm{mod}$ of $K$-dimension at most $b$ satisfies $d_K(\im(f)) \le b - n$. At $n = b$, every such composite of $2^b - 1$ maps is $0$ \textup{(}\leandecl{harada\_sai\_zero}{6319}\textup{)}.
+\end{lemma}
+
+\begin{proof}
+Induct on $n$. For $n = 0$, $f = \id_X$ and $d_K(\im(f)) = d_K(X) \le b$. For $n + 1 \le b$, decompose $2^{n+1} - 1 = (2^n - 1) + 1 + (2^n - 1)$ as $f = f_2 \circ m \circ f_1$, where $f_1 : X \to U$ and $f_2 : V \to Y$ are composites of $2^n - 1$ such maps and $m : U \to V$ is a non-bijective map between indecomposables with $d_K(U), d_K(V) \le b$. By the inductive hypothesis, $d_K(\im(f_1)) \le b - n$ and $d_K(\im(f_2)) \le b - n$. Suppose $d_K(\im(f)) > b - n - 1$; then $d_K(\im(f)) = d_K(\im(m f_1)) = d_K(\im(f_1)) = d_K(\im(f_2)) = b - n > 0$. The surjection $f_2|_{\im(m f_1)} : \im(m f_1) \twoheadrightarrow \im(f)$ is therefore bijective, giving $\im(m f_1) \cap \ker f_2 = 0$, while $d_K(\im(m f_1)) + d_K(\ker f_2) = d_K(\im(f_2)) + d_K(\ker f_2) = d_K(V)$, so $V = \im(m f_1) \oplus \ker f_2$. Indecomposability of $V$ and $b - n > 0$ yield $\ker f_2 = 0$ and $V = \im(m f_1) = \im(m)$, so $m$ is surjective and $d_K(\im(m)) = b - n$. Likewise $m|_{\im(f_1)} : \im(f_1) \twoheadrightarrow \im(m f_1)$ is bijective, so $\im(f_1) \cap \ker m = 0$ and $d_K(\im(f_1)) + d_K(\ker m) = d_K(\im(m)) + d_K(\ker m) = d_K(U)$, giving $U = \im(f_1) \oplus \ker m$; indecomposability of $U$ forces $\ker m = 0$, contradicting non-bijectivity of $m$.
+\end{proof}
+
+\begin{lemma}[Connectedness exhaustion; \leandecl{all\_inPerClass\_of\_bounded}{6331}]\label{lem:exhaust}
+Assume $A$ is connected and left self-injective, $M_0 \in \cC$, and $d_K(X) \le b$ for every $X \in \cC$. Then every indecomposable module $Y \in A\text{-}\mathrm{mod}$ belongs to $\cC$.
+\end{lemma}
+
+\begin{proof}
+First, if $X \in \cC$ and $Z \in A\text{-}\mathrm{mod}$ is indecomposable with $Z \notin \cC$, then iterating Corollary~\ref{cor:factor}(1) $2^b - 1$ times writes any $h \in \Hom_A(X, Z)$ as a finite sum of terms $v \circ g$ in which $g : X \to W$ is a composite of $2^b - 1$ non-bijective maps between modules in $\cC$ (all indecomposable of $K$-dimension $\le b$); by Lemma~\ref{lem:hs}, every such $g = 0$, so $\Hom_A(X, Z) = 0$. Dually, iterating Corollary~\ref{cor:factor}(2) $2^b - 1$ times yields $\Hom_A(Z, X) = 0$.
+
+By Lemma~\ref{lem:ks}(1), decompose ${}_A A \cong \prod_{i=1}^m P_i$ into indecomposable modules, with $\iota_i : P_i \to A$ and $\pi_i : A \to P_i$ satisfying $\sum_{i=1}^m \iota_i(\pi_i(a)) = a$ for all $a \in A$ and $\pi_i(1) \neq 0$ for all $i$. Define $e_\cC = \sum_{i : P_i \in \cC} \iota_i(\pi_i(1)) \in A$, so $\pi_i(e_\cC)$ equals $\pi_i(1)$ if $P_i \in \cC$ and $0$ otherwise. For every $a \in A$, right multiplication $R_a(x) = x a$ is left $A$-linear, so $\pi_i R_a \iota_k = 0$ whenever one of $P_i, P_k$ lies in $\cC$ and the other does not. Consequently, for every $a \in A$ and every $1 \le i \le m$,
+\[
+  \pi_i(e_\cC a) = \sum_{k : P_k \in \cC} (\pi_i R_a \iota_k)(\pi_k(1)) = \begin{cases} \pi_i(a) & \text{if } P_i \in \cC,\\ 0 & \text{if } P_i \notin \cC, \end{cases}
+\]
+which equals $a\,\pi_i(e_\cC) = \pi_i(a e_\cC)$. Hence $e_\cC$ is central and (setting $a = e_\cC$) idempotent. Picking $0 \neq x_0 \in M_0$, the nonzero map $a \mapsto a x_0$ from $A$ to $M_0$ has nonzero restriction $P_{i_0} \to M_0$ for some $i_0$, forcing $P_{i_0} \in \cC$ and $\pi_{i_0}(e_\cC) = \pi_{i_0}(1) \neq 0$, so $e_\cC \neq 0$. Connectedness of $A$ yields $e_\cC = 1$, so $P_i \in \cC$ for all $1 \le i \le m$. Finally, every indecomposable $Y \in A\text{-}\mathrm{mod}$ is nonzero, hence admits a nonzero map $P_i \to Y$ for some $i$, forcing $Y \in \cC$.
+\end{proof}
+
+\begin{lemma}[Auslander~\cite{Auslander1974}; \leandecl{finite\_rep\_of\_kdim\_bounded}{6595}]\label{lem:auslander}
+If $A$ is left self-injective and every indecomposable module $Y \in A\text{-}\mathrm{mod}$ satisfies $d_K(Y) \le b$, then there is a finite list $\mathcal{L}$ of indecomposable modules in $A\text{-}\mathrm{mod}$ meeting every isomorphism class, and in particular $A$ is not representation-infinite \textup{(}\leandecl{not\_repInfinite\_of\_finite\_rep}{6688}\textup{)}.
+\end{lemma}
+
+\begin{proof}
+To each indecomposable $X \in A\text{-}\mathrm{mod}$, assign a finite list $\mathrm{succ}(X)$ of indecomposable modules in $A\text{-}\mathrm{mod}$ (\leandecl{exists\_left\_succs}{6514}): the indecomposable summands of the middle term of an almost split sequence starting at $X$ if $X$ is non-projective (Proposition~\ref{prop:ass-exist}(2)), or the indecomposable summands of $X / \soc(X)$ if $X$ is projective (hence injective). In either case, every morphism $X \to Z$ to an indecomposable $Z \not\cong X$ is a finite sum of composites $v_i f_i$ with $W_i \in \mathrm{succ}(X)$ and $f_i : X \to W_i$ non-bijective. Recursively define $\mathrm{reach}_0(X) = [X]$ and $\mathrm{reach}_{s+1}(X) = X :: \bigcup_{W \in \mathrm{succ}(X)} \mathrm{reach}_s(W)$, and put $\mathcal{L} = \bigcup_{i=1}^m \mathrm{reach}_{2^b - 1}(P_i)$ where ${}_A A \cong \prod_{i=1}^m P_i$. If an indecomposable $Y \in A\text{-}\mathrm{mod}$ were not isomorphic to any member of $\mathcal{L}$, induction on $s$ would expand every map $P_i \to Y$ into a sum of terms $v \circ g$ with $g$ a composite of $2^b - 1$ non-bijective maps between indecomposables (all of $K$-dimension $\le b$), hence $0$ by Lemma~\ref{lem:hs}, giving $\Hom_A(A, Y) = 0$ and contradicting $Y \neq 0$. By the pigeonhole principle on $\{0, 1, \dots, |\mathcal{L}|\}$, no sequence of indecomposables in $A\text{-}\mathrm{mod}$ can be pairwise non-isomorphic.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:main} and~\ref{thm:dichotomy}]
+Let $M \in A\text{-}\mathrm{mod}$ be indecomposable and $\Omega$-periodic, so $M \in \cC$. Either alternative~(1) of Theorem~\ref{thm:dichotomy} holds, or there exists $B \in \N$ such that every indecomposable $\Omega$-periodic $N \in A\text{-}\mathrm{mod}$ satisfies $d_K(N) \le B$. In the latter case, put $b = \max\{B, d_K(A)\}$. Every $X \in \cC$ satisfies $d_K(X) \le b$: either $X$ is $\Omega$-periodic (giving $d_K(X) \le B \le b$) or $X$ is indecomposable projective (giving $d_K(X) \le d_K(A) \le b$ by Lemma~\ref{lem:ks}(4)). By Lemma~\ref{lem:exhaust}, every indecomposable $Y \in A\text{-}\mathrm{mod}$ belongs to $\cC$---hence is $\Omega$-periodic whenever $Y$ is non-projective, and satisfies $d_K(Y) \le b$---and Lemma~\ref{lem:auslander} then proves that $A$ is representation-finite, giving alternative~(2) of Theorem~\ref{thm:dichotomy}.
+
+When $A$ is representation-infinite, alternative~(2) is excluded, so for every $B \in \N$ there exists an indecomposable $\Omega$-periodic $N \in A\text{-}\mathrm{mod}$ with $d_K(N) > B$. Defining recursively $M_0$ with $d_K(M_0) > 0$ and $M_{i+1}$ with $d_K(M_{i+1}) > d_K(M_i)$ produces a sequence $(M_i)_{i \in \N}$ of indecomposable $\Omega$-periodic modules in $A\text{-}\mathrm{mod}$ whose $K$-dimensions are strictly increasing, so $M_i \not\cong M_j$ whenever $i \neq j$. This completes the proof of Theorem~\ref{thm:main}.
+\end{proof}
+
+\section{Formalization in Lean 4}\label{sec:lean}
+
+The entire development is formalized in Lean~4 against Mathlib in the single self-contained 6,882-line file \texttt{Mathoverflow333381.lean}, uniformly over every universe level \texttt{Type~u}. The file uses only ten elementary fine-grained Mathlib imports (four public imports for the theorem statements and six private imports for the proofs), with no category-theory, tensor-product, or derived-functor dependencies. Table~\ref{tab:lean} records the section-by-section organization.
+
+\begin{table}[htbp]
+\centering
+\caption{Structure of \texttt{Mathoverflow333381.lean} (6,882 lines).}\label{tab:lean}
+\small
+\begin{tabular}{@{}l r >{\raggedright\arraybackslash}p{0.56\textwidth}@{}}
+\toprule
+Section & Lines & Key formalized declarations and mathematical role \\
+\midrule
+0.\ Public definitions & 66--108 & \texttt{IsConnectedRing}, \texttt{IsIndecomposable}, \texttt{IsRepInfinite}, \texttt{IsOmegaPeriodic} \\
+1.\ Fitting \& local $\End$ & 114--589 & \texttt{kMod}, \texttt{kdim}, \texttt{fitting\_decomp}, \texttt{isUnit\_or\_nilpotent\_of\_indecomp}, \texttt{exists\_isUnit\_of\_sum\_eq\_one} \\
+2.\ Krull--Schmidt \& $J$ & 591--1953 & \texttt{exists\_indecomp\_decomp}, \texttt{krull\_schmidt}, \texttt{jac}, \texttt{lift\_idempotent\_mod\_jacSub}, \texttt{exists\_projCover}, \texttt{projCover\_unique} (Lems.~\ref{lem:ks}--\ref{lem:cover}) \\
+3.\ QF rings \& $\Omega$ & 1955--3124 & \texttt{simple\_embeds\_in\_self}, \texttt{exists\_embed\_free}, \texttt{exists\_injHull}, \texttt{omega}, \texttt{omega\_indecomp}, \texttt{isOmegaPeriodic\_iff} (Lem.~\ref{lem:qf}, Prop.~\ref{prop:omega}) \\
+4.\ Almost split seqs. & 3126--5231 & \texttt{KDual}, \texttt{OpDual}, \texttt{ADual}, \texttt{Nak}, \texttt{nakPair\_bijective}, \texttt{IsAlmostSplit}, \texttt{exists\_almostSplit\_ending}, \texttt{almostSplit\_proj\_standard} (Prop.~\ref{prop:ass-exist}) \\
+5.\ Horseshoe \& $\cC$ & 5233--6126 & \texttt{almostSplit\_omega}, \texttt{InPerClass}, \texttt{almostSplit\_ending\_inPerClass}, \texttt{inPerClass\_factor\_left} (Lems.~\ref{lem:horseshoe}--\ref{lem:closure}, Cor.~\ref{cor:factor}) \\
+6.\ Harada--Sai \& fin. & 6128--6725 & \texttt{harada\_sai}, \texttt{all\_inPerClass\_of\_bounded}, \texttt{finite\_rep\_of\_kdim\_bounded}, \texttt{not\_repInfinite\_of\_finite\_rep} (Lems.~\ref{lem:hs}--\ref{lem:auslander}) \\
+7.\ Main theorems & 6727--6882 & \texttt{mathoverflow\_333381\_unbounded\_finrank}, \texttt{mathoverflow\_333381}, \texttt{selfinjective\_omegaPeriodic\_dichotomy}, and axiom checks \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All three exported theorems (\texttt{mathoverflow\_333381}, the unbounded-dimension theorem \texttt{mathoverflow\_333381\_unbounded\_finrank}, and \texttt{selfinjective\_omegaPeriodic\_dichotomy}) compile with zero warnings and zero \texttt{sorry} declarations, and depend solely on the three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\section*{Acknowledgements}
+
+We thank Ren\'e Marczinzik for posing MathOverflow question~333381 (and Jeremy Rickard for his comment on the symmetric case), and the Lean and Mathlib communities for the algebraic libraries on which the formalization is built.
+
+\begin{thebibliography}{99}
+
+\bibitem{Auslander1974}
+M.~Auslander, \emph{Representation theory of Artin algebras~II}, Comm.\ Algebra \textbf{1} (1974), 269--310.
+
+\bibitem{AuslanderPlatzeckReiten1977}
+M.~Auslander, M.~I.~Platzeck, and I.~Reiten, \emph{Periodic modules over weakly symmetric algebras}, J.\ Pure Appl.\ Algebra \textbf{11} (1977), 279--291.
+
+\bibitem{AuslanderReiten1975}
+M.~Auslander and I.~Reiten, \emph{Representation theory of Artin algebras~III: Almost split sequences}, Comm.\ Algebra \textbf{3} (1975), 239--294.
+
+\bibitem{AuslanderReitenSmalo1995}
+M.~Auslander, I.~Reiten, and S.~O.~Smal\o{}, \emph{Representation Theory of Artin Algebras}, Cambridge Studies in Advanced Mathematics, vol.~36, Cambridge University Press, Cambridge, 1995.
+
+\bibitem{Benson1984}
+D.~J.~Benson, \emph{Modular Representation Theory: New Trends and Methods}, Lecture Notes in Mathematics, vol.~1081, Springer-Verlag, Berlin, 1984.
+
+\bibitem{Benson1991}
+D.~J.~Benson, \emph{Representations and Cohomology~I: Basic Representation Theory of Finite Groups and Associative Algebras}, Cambridge Studies in Advanced Mathematics, vol.~30, Cambridge University Press, Cambridge, 1991.
+
+\bibitem{ChanLiuZhang2020}
+A.~Chan, Y.~Liu, and Z.~Zhang, \emph{On simple-minded systems and $\tau$-periodic modules of self-injective algebras}, J.\ Algebra \textbf{560} (2020), 276--306.
+
+\bibitem{ChenLiZhangZhao2024}
+X.-W.~Chen, Z.-W.~Li, X.~Zhang, and Z.~Zhao, \emph{A non-vanishing result on the singularity category}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{152} (2024), no.~9, 3665--3678.
+
+\bibitem{Dugas2010}
+A.~Dugas, \emph{Periodic resolutions and self-injective algebras of finite type}, J.\ Pure Appl.\ Algebra \textbf{214} (2010), no.~6, 990--1000.
+
+\bibitem{Dugas2012}
+A.~Dugas, \emph{Periodicity of $d$-cluster-tilted algebras}, J.\ Algebra \textbf{368} (2012), 40--52.
+
+\bibitem{ErdmannEtAl2004}
+K.~Erdmann, M.~Holloway, N.~Snashall, \O{}.~Solberg, and R.~Taillefer, \emph{Support varieties for selfinjective algebras}, $K$-Theory \textbf{33} (2004), no.~1, 67--87.
+
+\bibitem{HappelPreiserRingel1980}
+D.~Happel, U.~Preiser, and C.~M.~Ringel, \emph{Vinberg's characterization of Dynkin diagrams using subadditive functions with application to $D\mathrm{Tr}$-periodic modules}, Representation Theory~II (Proc.\ Second Internat.\ Conf., Carleton Univ., Ottawa, 1979), Lecture Notes in Mathematics, vol.~832, Springer-Verlag, Berlin, 1980, pp.~280--294.
+
+\bibitem{HaradaSai1970}
+M.~Harada and Y.~Sai, \emph{On categories of indecomposable modules~I}, Osaka J.\ Math.\ \textbf{7} (1970), 323--344.
+
+\bibitem{Heller1961}
+A.~Heller, \emph{Indecomposable representations and the loop-space operation}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{12} (1961), 640--643.
+
+\bibitem{KernerZacharia2011}
+O.~Kerner and D.~Zacharia, \emph{Auslander--Reiten theory for modules of finite complexity over self-injective algebras}, Bull.\ Lond.\ Math.\ Soc.\ \textbf{43} (2011), no.~1, 44--56.
+
+\bibitem{LiuSchulz1994}
+S.~Liu and R.~Schulz, \emph{The existence of bounded infinite $D\mathrm{Tr}$-orbits}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{122} (1994), no.~4, 1003--1005.
+
+\bibitem{Marczinzik2019}
+R.~Marczinzik, \emph{$\Omega$-periodic modules in selfinjective algebras}, MathOverflow question~333381, June~6, 2019, \url{https://mathoverflow.net/questions/333381}.
+
+\bibitem{PlatzeckTodorov1981}
+M.~I.~Platzeck and G.~Todorov, \emph{$\mathrm{Tr} D$-periodic modules over self-injective algebras}, Representations of Algebras (Puebla, 1980), Lecture Notes in Mathematics, vol.~903, Springer-Verlag, Berlin, 1981, pp.~285--301.
+
+\bibitem{Schulz1986}
+R.~Schulz, \emph{Boundedness and periodicity of modules over QF rings}, J.\ Algebra \textbf{101} (1986), no.~2, 450--469.
+
+\bibitem{SkowronskiYamagata2011}
+A.~Skowro\'nski and K.~Yamagata, \emph{Frobenius Algebras~I: Basic Representation Theory of Selfinjective Algebras}, EMS Textbooks in Mathematics, European Mathematical Society, Z\"urich, 2011.
+
+\bibitem{SkowronskiYamagata2017}
+A.~Skowro\'nski and K.~Yamagata, \emph{Frobenius Algebras~II: Tilted and Hochschild Extension Algebras}, EMS Textbooks in Mathematics, European Mathematical Society, Z\"urich, 2017.
+
+\end{thebibliography}
+
+\end{document}

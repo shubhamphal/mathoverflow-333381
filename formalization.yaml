@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Omega-Periodic Modules over Connected Representation-Infinite Self-Injective Algebras (MathOverflow 333381)"
+  description: >-
+    Unconditional universe-polymorphic Lean 4 affirmative resolution of
+    MathOverflow question 333381 (posed by Rene Marczinzik, June 6, 2019), with
+    companion AMS LaTeX paper in paper/mathoverflow_333381.tex. Proves over
+    every field K (of arbitrary characteristic, not assumed algebraically
+    closed) and every connected representation-infinite finite-dimensional left
+    self-injective K-algebra A (not assumed symmetric, weakly symmetric, or of
+    finite Nakayama order) that the existence of one finitely generated
+    indecomposable Omega-periodic left A-module implies the existence of
+    finitely generated indecomposable Omega-periodic left A-modules of
+    arbitrarily large K-dimension (hence infinitely many pairwise
+    non-isomorphic ones), and establishes the full representation-type
+    dichotomy across all connected finite-dimensional self-injective
+    K-algebras.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.RT", "math.RA"]
+  msc2020: ["16G70", "16D50", "16G60", "16E05", "18G10"]
+
+sources:
+  - title: "Omega-Periodic Modules over Connected Representation-Infinite Self-Injective Algebras"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_333381.tex"
+    relationship: "other"
+    note: "Unconditional affirmative proof of MathOverflow 333381 over arbitrary fields without weak-symmetry or finite-Nakayama-order hypotheses (handling both non-tau-periodic Liu-Schulz algebras and non-weakly-symmetric projective-injective bridges J(A) P -> P -> P / soc(P)), unbounded K-dimension theorem, representation-type dichotomy, self-contained universe-polymorphic Lean 4 formalization of Auslander-Reiten sequences, Horseshoe syzygy invariance, and Harada-Sai/Auslander finiteness, and standalone AMS LaTeX paper (paper/mathoverflow_333381.tex, paper/mathoverflow_333381.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Omega-periodic modules in selfinjective algebras"
+    contributors:
+      - name: "Rene Marczinzik"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/333381"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/333381"
+    relationship: "background"
+    note: "MathOverflow question 333381 (June 6, 2019, edited the same day to specify connectedness following Jeremy Rickard's comment) asking whether every representation-infinite connected finite-dimensional self-injective K-algebra with an indecomposable Omega-periodic module has infinitely many pairwise non-isomorphic indecomposable Omega-periodic modules."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Periodic modules over weakly symmetric algebras"
+    authors:
+      - "Maurice Auslander"
+      - "Maria Ines Platzeck"
+      - "Idun Reiten"
+    id: "https://doi.org/10.1016/0022-4049(77)90057-3"
+    type: "paper"
+    location: "Journal of Pure and Applied Algebra 11 (1977), 279-291"
+    relationship: "background"
+    note: "Establishes propagation of periodicity in Auslander-Reiten components of weakly symmetric Artin algebras; extended here to arbitrary connected finite-dimensional self-injective K-algebras without weak symmetry or finite Nakayama order."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Modular Representation Theory: New Trends and Methods"
+    authors:
+      - "David J. Benson"
+    type: "book"
+    location: "Lecture Notes in Mathematics, vol. 1081, Springer-Verlag, Berlin, 1984"
+    relationship: "background"
+    note: "Lemma 2.31.6 and Theorem 2.31.10 treat Omega-periodicity across almost split sequences and Auslander's theorem in the symmetric/group-algebra setting."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained universe-polymorphic affirmative resolution of
+    MathOverflow question 333381 across all universe levels Type u, together
+    with the unbounded K-dimension strengthening and full representation-type
+    dichotomy, developing Fitting's lemma, Krull-Schmidt, minimal projective
+    covers, quasi-Frobenius module properties, Heller syzygies, almost split
+    sequences over arbitrary fields, Horseshoe syzygy invariance, and the
+    Harada-Sai and Auslander finiteness theorems directly from ten elementary
+    Mathlib imports.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 2 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 333381; formalized directly over ten fine-grained Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents established the non-weakly-symmetric self-injective proof and representation-type dichotomy, wrote Mathoverflow333381.lean, and prepared paper/mathoverflow_333381.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all three universe-polymorphic main theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 333381, and programmatic declaration-level alignment check against paper/mathoverflow_333381.tex."
+
+alignment:
+  namespace: "Mathoverflow333381"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_333381.tex); affirmative resolution of MathOverflow 333381"
+      lean: "Mathoverflow333381.mathoverflow_333381"
+      module: "Mathoverflow333381"
+      status: "proved"
+      note: "Proves across every universe Type u that every connected representation-infinite finite-dimensional left self-injective K-algebra admitting a finitely generated indecomposable Omega-periodic left module admits countably infinitely many pairwise non-isomorphic finitely generated indecomposable Omega-periodic left modules."
+    - source: "Theorem 1.1 (paper/mathoverflow_333381.tex); unbounded K-dimension strengthening"
+      lean: "Mathoverflow333381.mathoverflow_333381_unbounded_finrank"
+      module: "Mathoverflow333381"
+      status: "proved"
+      note: "Proves that under the hypotheses of MathOverflow 333381, for every natural number B there exists a finitely generated indecomposable Omega-periodic left A-module of K-dimension strictly exceeding B."
+    - source: "Theorem 1.2 (paper/mathoverflow_333381.tex); representation-type dichotomy for Omega-periodic modules"
+      lean: "Mathoverflow333381.selfinjective_omegaPeriodic_dichotomy"
+      module: "Mathoverflow333381"
+      status: "proved"
+      note: "Proves that for any connected finite-dimensional left self-injective K-algebra admitting a finitely generated indecomposable Omega-periodic module, either such modules occur in arbitrarily large K-dimension or A is representation-finite and every non-projective finitely generated indecomposable left A-module is Omega-periodic."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from MathOverflow question 333381, posed by Rene Marczinzik."

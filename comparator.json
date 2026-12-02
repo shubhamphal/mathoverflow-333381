@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow333381.mathoverflow_333381",
+    "Mathoverflow333381.mathoverflow_333381_unbounded_finrank",
+    "Mathoverflow333381.selfinjective_omegaPeriodic_dichotomy"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
